@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Concourse × Merge — Merit Planning Demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #ffffff; --bg-soft: #f7f8fc; --bg-mid: #eef0f8;
+      --blue: #1a56db; --blue-dark: #1244b8; --blue-light: #eff3fe; --blue-mid: #dde5fb;
+      --navy: #0d1b3e; --text: #1a1a2e; --muted: #5a6480; --muted-light: #8a93b0;
+      --border: #e2e6f0; --border-mid: #c8cedf;
+      --green: #15803d; --green-bg: #dcfce7; --green-border: #86efac;
+      --amber: #92400e; --amber-bg: #fef3c7;
+      --purple: #6d28d9; --purple-bg: #f5f3ff; --purple-border: #c4b5fd; --purple-dark: #4c1d95;
+      --radius: 14px; --radius-sm: 8px;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+      --shadow: 0 4px 12px rgba(0,0,0,0.08), 0 2px 6px rgba(0,0,0,0.04);
+    }
+    body { font-family: 'DM Sans', sans-serif; background: var(--bg-soft); color: var(--text); min-height: 100vh; }
+
+    /* NAV */
+    .topbar { background: var(--bg); border-bottom: 1px solid var(--border); padding: 0 32px; display: flex; align-items: center; position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow-sm); }
+    .topbar-brand { display: flex; align-items: center; gap: 10px; padding: 14px 0; margin-right: 28px; text-decoration: none; }
+    .brand-icon { width: 30px; height: 30px; background: var(--navy); border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+    .brand-icon i { color: #fff; font-size: 15px; }
+    .brand-name { font-family: 'DM Serif Display', serif; font-size: 17px; color: var(--navy); }
+    .brand-sep { width: 1px; height: 18px; background: var(--border); margin: 0 12px; }
+    .merge-badge { font-size: 11px; font-weight: 500; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+    .merge-badge .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+    .nav-tabs { display: flex; margin-left: 8px; }
+    .nav-tab { font-size: 13px; font-weight: 500; padding: 18px 16px; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; display: flex; align-items: center; gap: 7px; transition: color 0.15s; white-space: nowrap; user-select: none; }
+    .nav-tab:hover { color: var(--text); }
+    .nav-tab.active { color: var(--navy); border-bottom-color: var(--blue); }
+    .nav-tab i { font-size: 15px; }
+    .topbar-right { margin-left: auto; }
+    .avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--blue-mid); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: var(--blue-dark); }
+
+    /* PAGES */
+    .page { display: none; }
+    .page.active { display: block; }
+    .container { max-width: 1100px; margin: 0 auto; padding: 32px; }
+
+    /* SHARED */
+    .page-header { margin-bottom: 28px; }
+    .page-header h1 { font-family: 'DM Serif Display', serif; font-size: 26px; color: var(--navy); margin-bottom: 6px; }
+    .page-header p { font-size: 14px; color: var(--muted); max-width: 600px; line-height: 1.6; }
+    .section-label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 12px; }
+    .pill-green { font-size: 11px; font-weight: 600; padding: 4px 12px; border-radius: 20px; background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+    .btn-primary { font-size: 13px; font-weight: 500; padding: 8px 16px; border-radius: var(--radius-sm); border: none; background: var(--blue); color: #fff; cursor: pointer; transition: background 0.15s; white-space: nowrap; }
+    .btn-primary:hover { background: var(--blue-dark); }
+    .btn-secondary { font-size: 12px; font-weight: 500; padding: 6px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-mid); background: var(--bg); color: var(--text); cursor: pointer; }
+    .btn-secondary:hover { background: var(--bg-soft); border-color: var(--blue); color: var(--blue); }
+    .btn-purple { font-size: 12px; font-weight: 500; padding: 6px 14px; border-radius: var(--radius-sm); border: 1px solid var(--purple-border); background: var(--bg); color: var(--purple); cursor: pointer; }
+    .btn-purple:hover { background: var(--purple-bg); }
+
+    /* INTEGRATIONS */
+    .flow-card { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px 28px; margin-bottom: 32px; box-shadow: var(--shadow-sm); }
+    .flow-card h2 { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 20px; }
+    .flow-diagram { display: flex; align-items: center; }
+    .flow-node { text-align: center; flex-shrink: 0; }
+    .fn-icon { width: 52px; height: 52px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg); display: flex; align-items: center; justify-content: center; margin: 0 auto 8px; box-shadow: var(--shadow-sm); }
+    .fn-icon.merge-icon { background: var(--navy); border-color: var(--blue); }
+    .fn-icon i { font-size: 22px; }
+    .fn-label { font-size: 13px; font-weight: 600; color: var(--text); }
+    .fn-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .flow-arrow { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 12px; margin-bottom: 28px; }
+    .arrow-line { height: 2px; width: 100%; background: linear-gradient(90deg, var(--border-mid), var(--blue-mid)); position: relative; }
+    .arrow-line::after { content: ''; position: absolute; right: -1px; top: -4px; border-left: 8px solid var(--blue-mid); border-top: 5px solid transparent; border-bottom: 5px solid transparent; }
+    .arrow-label { font-size: 11px; color: var(--muted); white-space: nowrap; }
+    .providers-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; flex: 1; padding-left: 12px; }
+    .prov-chip { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 500; background: var(--bg-soft); border: 1px solid var(--border); border-radius: 20px; padding: 4px 10px; color: var(--muted); }
+    .prov-chip .cdot { width: 6px; height: 6px; border-radius: 50%; background: var(--border-mid); flex-shrink: 0; }
+    .prov-chip.on { color: var(--text); border-color: var(--green-border); background: var(--green-bg); }
+    .prov-chip.on .cdot { background: var(--green); }
+    .merge-card { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 24px; margin-bottom: 28px; box-shadow: var(--shadow-sm); }
+    .merge-card-top { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+    .merge-logo { width: 44px; height: 44px; border-radius: 10px; background: var(--navy); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .merge-logo i { font-size: 20px; color: #85B7EB; }
+    .merge-info .mname { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+    .merge-info .mdesc { font-size: 13px; color: var(--muted); }
+    .merge-meta { display: flex; gap: 24px; font-size: 12px; color: var(--muted); padding-top: 16px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+    .merge-meta strong { color: var(--text); font-weight: 600; }
+    .hris-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 24px; }
+    .hris-card { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px 16px; display: flex; align-items: center; gap: 12px; }
+    .hris-card.connected { border-color: var(--green-border); background: #fafffe; }
+    .hris-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff; flex-shrink: 0; }
+    .hris-info { flex: 1; min-width: 0; }
+    .hris-info .hname { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+    .hris-info .hdesc { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .btn-connect { font-size: 12px; font-weight: 500; padding: 5px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-mid); background: var(--bg); color: var(--text); cursor: pointer; transition: all 0.15s; }
+    .btn-connect:hover { border-color: var(--blue); color: var(--blue); }
+    .synced-badge { font-size: 11px; font-weight: 500; padding: 4px 10px; border-radius: 20px; background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .info-note { font-size: 12px; color: var(--muted); display: flex; align-items: flex-start; gap: 6px; margin-bottom: 20px; }
+    .ai-nudge { display: flex; align-items: center; gap: 12px; background: var(--purple-bg); border: 1px solid var(--purple-border); border-radius: var(--radius); padding: 14px 18px; }
+    .ai-nudge i { font-size: 18px; color: var(--purple); flex-shrink: 0; }
+    .ai-nudge-text { font-size: 13px; color: var(--purple-dark); flex: 1; line-height: 1.5; }
+
+    /* MERIT */
+    .sync-bar { display: flex; align-items: center; justify-content: space-between; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 18px; margin-bottom: 20px; box-shadow: var(--shadow-sm); flex-wrap: wrap; gap: 10px; }
+    .sync-left { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+    .sync-live { width: 8px; height: 8px; border-radius: 50%; background: var(--green); position: relative; flex-shrink: 0; }
+    .sync-live::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; border: 1.5px solid var(--green); opacity: 0.4; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:.4;transform:scale(1)} 50%{opacity:0;transform:scale(1.5)} }
+    .sync-sources { display: flex; gap: 6px; }
+    .src-on { font-size: 11px; font-weight: 500; padding: 3px 10px; border-radius: 20px; background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+    .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 24px; }
+    .kpi-card { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow-sm); }
+    .kpi-card .klabel { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .kpi-card .kval { font-size: 22px; font-weight: 600; color: var(--text); }
+    .kpi-card .kval.green { color: var(--green); }
+    .kpi-card .kval.amber { color: var(--amber); }
+    .kpi-card .kval.red { color: #b91c1c; }
+    .controls-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+    .ctrl { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+    .ctrl select, .ctrl input[type="number"] { font-size: 13px; padding: 5px 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); color: var(--text); }
+    .ctrl select:focus, .ctrl input:focus { outline: none; border-color: var(--blue); }
+    .table-wrap { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-sm); margin-bottom: 16px; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; min-width: 660px; }
+    thead th { font-size: 11px; font-weight: 600; color: var(--muted); text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border); background: var(--bg-soft); white-space: nowrap; }
+    thead th.r { text-align: right; }
+    tbody td { padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tbody td.r { text-align: right; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: var(--bg-soft); }
+    .emp-name { font-weight: 600; font-size: 13px; }
+    .emp-dept { font-size: 11px; color: var(--muted); margin-top: 1px; }
+    .band { font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 20px; }
+    .band-L4 { background: var(--blue-light); color: var(--blue-dark); }
+    .band-L5 { background: var(--purple-bg); color: #5b21b6; }
+    .band-L6 { background: var(--green-bg); color: var(--green); }
+    .band-L7 { background: var(--amber-bg); color: var(--amber); }
+    .perf { font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 20px; }
+    .perf-E { background: var(--green-bg); color: var(--green); }
+    .perf-M { background: var(--bg-mid); color: var(--muted); }
+    .perf-B { background: #fee2e2; color: #b91c1c; }
+    .raise-input { width: 58px; text-align: right; font-size: 13px; font-family: 'DM Sans', sans-serif; padding: 4px 7px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+    .raise-input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(26,86,219,0.08); }
+    .impact { font-size: 13px; font-weight: 600; color: var(--green); }
+    .budget-bar { display: flex; align-items: center; justify-content: space-between; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 20px; gap: 12px; flex-wrap: wrap; box-shadow: var(--shadow-sm); margin-bottom: 14px; }
+    .bi .bl { font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+    .bi .bv { font-size: 16px; font-weight: 600; color: var(--text); }
+    .bi .bv.green { color: var(--green); }
+    .bi .bv.red { color: #b91c1c; }
+    .ai-bar { display: flex; align-items: center; gap: 12px; background: var(--purple-bg); border: 1px solid var(--purple-border); border-radius: var(--radius); padding: 14px 18px; }
+    .ai-bar i { font-size: 18px; color: var(--purple); flex-shrink: 0; }
+    .ai-bar-text { font-size: 13px; color: var(--purple-dark); flex: 1; line-height: 1.5; }
+
+    /* AI CHAT PAGE */
+    .chat-page-wrap { max-width: 1100px; margin: 0 auto; padding: 32px; }
+    .chat-page-header { margin-bottom: 20px; }
+    .chat-page-header h1 { font-family: 'DM Serif Display', serif; font-size: 26px; color: var(--navy); margin-bottom: 4px; }
+    .chat-page-header p { font-size: 14px; color: var(--muted); }
+    .chat-layout { display: grid; grid-template-columns: 256px 1fr; gap: 20px; height: calc(100vh - 57px - 120px); min-height: 520px; }
+
+    /* Sidebar */
+    .chat-sidebar { display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+    .sidebar-box { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow-sm); }
+    .sidebar-box h3 { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px; }
+    .ctx-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); padding: 5px 0; border-bottom: 1px solid var(--border); }
+    .ctx-item:last-child { border-bottom: none; }
+    .ctx-item strong { color: var(--text); font-weight: 600; margin-left: auto; }
+    .ctx-item i { font-size: 14px; color: var(--muted-light); }
+    .sample-q-btn {
+      width: 100%; text-align: left; font-size: 12px; font-family: 'DM Sans', sans-serif;
+      color: var(--text); background: var(--bg-soft); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 9px 11px; cursor: pointer; margin-bottom: 7px;
+      display: flex; align-items: flex-start; gap: 7px; line-height: 1.4; transition: all 0.15s;
+    }
+    .sample-q-btn:last-child { margin-bottom: 0; }
+    .sample-q-btn:hover:not(:disabled) { border-color: var(--purple-border); background: var(--purple-bg); color: var(--purple-dark); }
+    .sample-q-btn:disabled { opacity: 0.4; cursor: default; }
+    .sample-q-btn i { font-size: 13px; flex-shrink: 0; margin-top: 1px; color: var(--muted-light); }
+    .sample-q-btn:hover:not(:disabled) i { color: var(--purple); }
+
+    /* Chat main */
+    .chat-main { display: flex; flex-direction: column; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-sm); }
+    .chat-topbar { padding: 13px 18px; border-bottom: 1px solid var(--border); background: var(--bg-soft); display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+    .chat-ai-icon { width: 32px; height: 32px; border-radius: 8px; background: var(--purple-bg); border: 1px solid var(--purple-border); display: flex; align-items: center; justify-content: center; }
+    .chat-ai-icon i { font-size: 16px; color: var(--purple); }
+    .chat-title { font-size: 14px; font-weight: 600; color: var(--text); }
+    .chat-sub { font-size: 11px; color: var(--muted); }
+    .live-badge { margin-left: auto; font-size: 11px; font-weight: 500; padding: 3px 10px; border-radius: 20px; background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+
+    .chat-body { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+
+    .chat-empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 48px 20px; }
+    .empty-orb { width: 52px; height: 52px; border-radius: 14px; background: var(--purple-bg); border: 1px solid var(--purple-border); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; }
+    .empty-orb i { font-size: 24px; color: var(--purple); }
+    .chat-empty-state h3 { font-size: 16px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+    .chat-empty-state p { font-size: 13px; color: var(--muted); max-width: 260px; line-height: 1.6; }
+
+    /* Messages */
+    .msg { display: flex; gap: 10px; align-items: flex-start; animation: fadeUp 0.2s ease; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .msg.user { flex-direction: row-reverse; }
+    .msg-av { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; flex-shrink: 0; margin-top: 2px; }
+    .msg-av.ai { background: var(--purple-bg); border: 1px solid var(--purple-border); color: var(--purple); font-size: 13px; }
+    .msg-av.user { background: var(--blue-mid); color: var(--blue-dark); font-size: 11px; }
+    .bubble { max-width: 78%; padding: 11px 15px; border-radius: 12px; font-size: 13px; line-height: 1.65; color: var(--text); }
+    .msg.ai .bubble { background: var(--bg-soft); border: 1px solid var(--border); border-top-left-radius: 4px; }
+    .msg.user .bubble { background: var(--navy); color: #fff; border-top-right-radius: 4px; }
+    .bubble p { margin-bottom: 6px; }
+    .bubble p:last-child { margin-bottom: 0; }
+    .bubble ul { padding-left: 18px; margin: 6px 0; }
+    .bubble li { margin-bottom: 4px; }
+    .bubble strong { font-weight: 600; }
+    .data-pill { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 500; background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); padding: 2px 9px; border-radius: 20px; margin-top: 10px; }
+
+    .typing-bubble { display: flex; align-items: center; gap: 4px; padding: 13px 15px; }
+    .typing-bubble span { width: 6px; height: 6px; border-radius: 50%; background: var(--muted-light); animation: tbounce 1.2s infinite; }
+    .typing-bubble span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-bubble span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes tbounce { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-6px)} }
+
+    .chat-status { padding: 10px 18px; border-top: 1px solid var(--border); background: var(--bg-soft); font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    @media (max-width: 720px) {
+      .container, .chat-page-wrap { padding: 16px; }
+      .kpi-row { grid-template-columns: 1fr 1fr; }
+      .hris-grid { grid-template-columns: 1fr; }
+      .providers-grid { grid-template-columns: 1fr 1fr; }
+      .topbar { padding: 0 16px; }
+      .nav-tab { padding: 16px 10px; font-size: 12px; }
+      .chat-layout { grid-template-columns: 1fr; }
+      .chat-sidebar { display: none; }
+    }
+  </style>
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230c0c0b'/><text x='16' y='23' font-family='Georgia,serif' font-size='20' font-weight='700' fill='%23c4420a' text-anchor='middle'>C</text></svg>">
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="topbar">
+  <a class="topbar-brand" href="#">
+    <div class="brand-icon"><i class="ti ti-sparkles"></i></div>
+    <span class="brand-name">Concourse</span>
+  </a>
+  <div class="brand-sep"></div>
+  <div class="merge-badge"><span class="dot"></span>Merge connected</div>
+  <div class="nav-tabs">
+    <div class="nav-tab active" id="tab-int" onclick="switchTab('int')"><i class="ti ti-plug"></i> Integrations</div>
+    <div class="nav-tab" id="tab-merit" onclick="switchTab('merit')"><i class="ti ti-chart-bar"></i> Merit planning</div>
+    <div class="nav-tab" id="tab-ai" onclick="switchTab('ai')"><i class="ti ti-sparkles"></i> Concourse AI</div>
+  </div>
+  <div class="topbar-right"><div class="avatar">CF</div></div>
+</nav>
+
+<!-- ════════════════════════════ -->
+<!-- INTEGRATIONS                -->
+<!-- ════════════════════════════ -->
+<div class="page active" id="page-int">
+  <div class="container">
+    <div class="page-header">
+      <h1>Integrations</h1>
+      <p>Concourse connects to your HRIS through Merge — a single integration that unlocks 50+ HR, payroll, and workforce systems. No engineering required.</p>
+    </div>
+
+    <div class="flow-card">
+      <h2>How it works</h2>
+      <div class="flow-diagram">
+        <div class="flow-node">
+          <div class="fn-icon"><i class="ti ti-sparkles" style="color:var(--blue)"></i></div>
+          <div class="fn-label">Concourse</div><div class="fn-sub">AI finance platform</div>
+        </div>
+        <div class="flow-arrow"><div class="arrow-line"></div><div class="arrow-label">One API key</div></div>
+        <div class="flow-node">
+          <div class="fn-icon merge-icon"><i class="ti ti-topology-star-3" style="color:#85B7EB"></i></div>
+          <div class="fn-label">Merge</div><div class="fn-sub">Unified HRIS API</div>
+        </div>
+        <div class="flow-arrow"><div class="arrow-line"></div><div class="arrow-label">Normalized data</div></div>
+        <div class="providers-grid">
+          <div class="prov-chip on"><span class="cdot"></span>Workday</div>
+          <div class="prov-chip on"><span class="cdot"></span>BambooHR</div>
+          <div class="prov-chip on"><span class="cdot"></span>Rippling</div>
+          <div class="prov-chip"><span class="cdot"></span>ADP</div>
+          <div class="prov-chip"><span class="cdot"></span>UKG</div>
+          <div class="prov-chip"><span class="cdot"></span>+45 more</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-label">Integration layer</div>
+    <div class="merge-card">
+      <div class="merge-card-top">
+        <div class="merge-logo"><i class="ti ti-topology-star-3"></i></div>
+        <div class="merge-info">
+          <div class="mname">Merge — Unified API</div>
+          <div class="mdesc">Single connection to 50+ HRIS, payroll, and ATS providers. Employee data normalized automatically across all systems.</div>
+        </div>
+        <span class="pill-green"><i class="ti ti-check" style="font-size:11px"></i> Connected</span>
+      </div>
+      <div class="merge-meta">
+        <span><strong>50+</strong> providers unlocked</span>
+        <span><strong>312</strong> employees synced</span>
+        <span>Last sync <strong>4 min ago</strong></span>
+        <span>Fields: <strong>employees, compensation, org chart, job levels</strong></span>
+        <span>Security: <strong>SOC 2 Type II · GDPR</strong></span>
+      </div>
+    </div>
+
+    <div class="section-label">HRIS providers — via Merge</div>
+    <div class="hris-grid" id="hrisGrid"></div>
+
+    <div class="info-note">
+      <i class="ti ti-info-circle"></i>
+      <span>All providers are available through your existing Merge connection. Activating a new provider takes under 5 minutes — no additional contracts or engineering work required.</span>
+    </div>
+
+    <div class="ai-nudge">
+      <i class="ti ti-sparkles"></i>
+      <div class="ai-nudge-text"><strong>3 providers connected, 312 employees ready.</strong> Concourse AI can now run merit planning, headcount models, and org analysis on your live HRIS data.</div>
+      <button class="btn-primary" onclick="switchTab('merit')">Go to merit planning →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════ -->
+<!-- MERIT PLANNING              -->
+<!-- ════════════════════════════ -->
+<div class="page" id="page-merit">
+  <div class="container">
+    <div class="page-header">
+      <h1>Merit planning — FY2026</h1>
+      <p>Set raise percentages by employee, band, or department. Budget impact updates in real time from live HRIS data synced via Merge.</p>
+    </div>
+
+    <div class="sync-bar">
+      <div class="sync-left"><div class="sync-live"></div><span>HRIS synced via Merge · 4 min ago · 312 employees</span></div>
+      <div class="sync-sources">
+        <span class="src-on">Workday · 198</span>
+        <span class="src-on" style="margin-left:6px">BambooHR · 74</span>
+        <span class="src-on" style="margin-left:6px">Rippling · 40</span>
+      </div>
+    </div>
+
+    <div class="kpi-row">
+      <div class="kpi-card"><div class="klabel">Total payroll</div><div class="kval">$42.1M</div></div>
+      <div class="kpi-card"><div class="klabel">Merit budget (3%)</div><div class="kval amber">$1,260,000</div></div>
+      <div class="kpi-card"><div class="klabel">Budget committed</div><div class="kval" id="kpiUsed">$0</div></div>
+      <div class="kpi-card"><div class="klabel">Remaining</div><div class="kval green" id="kpiRemaining">$1,260,000</div></div>
+    </div>
+
+    <div class="controls-bar">
+      <div class="ctrl">
+        <i class="ti ti-filter" style="font-size:15px"></i>
+        <label for="deptFilter">Department</label>
+        <select id="deptFilter">
+          <option value="all">All departments</option>
+          <option value="Engineering">Engineering</option>
+          <option value="Sales">Sales</option>
+          <option value="Finance">Finance</option>
+          <option value="Product">Product</option>
+        </select>
+      </div>
+      <div class="ctrl">
+        <label for="perfFilter">Performance</label>
+        <select id="perfFilter">
+          <option value="all">All ratings</option>
+          <option value="E">Exceeds</option>
+          <option value="M">Meets</option>
+          <option value="B">Below</option>
+        </select>
+      </div>
+      <div class="ctrl" style="margin-left:auto;gap:8px">
+        <label for="bulkRaise">Bulk raise %</label>
+        <input type="number" id="bulkRaise" min="0" max="20" step="0.5" style="width:64px" placeholder="e.g. 4">
+        <button class="btn-secondary" onclick="applyBulk()">Apply to filtered</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:24%">Employee</th><th style="width:9%">Band</th>
+            <th style="width:10%">Performance</th><th class="r" style="width:15%">Base salary</th>
+            <th class="r" style="width:11%">Raise %</th><th class="r" style="width:14%">$ increase</th>
+            <th class="r" style="width:17%">New salary</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="budget-bar">
+      <div class="bi"><div class="bl">Merit budget</div><div class="bv">$1,260,000</div></div>
+      <div class="bi"><div class="bl">Total increases</div><div class="bv" id="totalInc">$0</div></div>
+      <div class="bi"><div class="bl">Remaining</div><div class="bv green" id="footerRem">$1,260,000</div></div>
+      <div class="bi"><div class="bl">Avg raise</div><div class="bv" id="avgRaise">0.0%</div></div>
+      <div class="bi"><div class="bl">With raise</div><div class="bv" id="empCount">0 / 12</div></div>
+      <button class="btn-primary" onclick="switchTab('ai')">Ask Concourse AI ↗</button>
+    </div>
+
+    <div class="ai-bar">
+      <i class="ti ti-sparkles"></i>
+      <div class="ai-bar-text"><strong>Concourse AI insight:</strong> 3 employees in Engineering are below market rate based on Radford benchmarks synced via Merge. Recommend 5–7% raises for L5 band to close the gap before offer season.</div>
+      <button class="btn-purple" onclick="goAskQ('Which Engineering employees are below market rate, and what raise % do you recommend for each?')">Review flagged →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════ -->
+<!-- CONCOURSE AI                -->
+<!-- ════════════════════════════ -->
+<div class="page" id="page-ai">
+  <div class="chat-page-wrap">
+    <div class="chat-page-header">
+      <h1>Concourse AI</h1>
+      <p>Ask anything about your merit plan, headcount, or compensation data — powered by live HRIS data via Merge.</p>
+    </div>
+    <div class="chat-layout">
+
+      <!-- Sidebar -->
+      <div class="chat-sidebar">
+        <div class="sidebar-box">
+          <h3>Live data context</h3>
+          <div class="ctx-item"><i class="ti ti-users"></i> Employees <strong>312</strong></div>
+          <div class="ctx-item"><i class="ti ti-building"></i> Departments <strong>4</strong></div>
+          <div class="ctx-item"><i class="ti ti-cash"></i> Total payroll <strong>$42.1M</strong></div>
+          <div class="ctx-item"><i class="ti ti-gift"></i> Merit budget <strong>$1.26M</strong></div>
+          <div class="ctx-item"><i class="ti ti-plug"></i> HRIS via Merge <strong>3 sources</strong></div>
+          <div class="ctx-item"><i class="ti ti-clock"></i> Last sync <strong>4 min ago</strong></div>
+        </div>
+        <div class="sidebar-box" style="flex:1">
+          <h3>Sample questions</h3>
+          <button class="sample-q-btn" id="sq0" onclick="goAskQ('Which Engineering employees are below market rate, and what raise % do you recommend for each?')">
+            <i class="ti ti-trending-up"></i>Which Engineering employees are below market rate?
+          </button>
+          <button class="sample-q-btn" id="sq1" onclick="goAskQ('How is the merit budget distributed across departments? Is it equitable?')">
+            <i class="ti ti-chart-pie"></i>Is the merit budget distributed equitably?
+          </button>
+          <button class="sample-q-btn" id="sq2" onclick="goAskQ('Show me all Exceeds Expectations employees and what their recommended raises should be.')">
+            <i class="ti ti-star"></i>Show top performers and recommended raises
+          </button>
+          <button class="sample-q-btn" id="sq3" onclick="goAskQ('Model this scenario: 6% raise for all Exceeds employees, 3% for all Meets. Do we stay within the $1.26M budget?')">
+            <i class="ti ti-calculator"></i>Scenario: 6% Exceeds, 3% Meets — within budget?
+          </button>
+          <button class="sample-q-btn" id="sq4" onclick="goAskQ('Which employees have not received a raise in over 18 months according to our HRIS data?')">
+            <i class="ti ti-calendar-off"></i>Who hasn't had a raise in 18+ months?
+          </button>
+          <button class="sample-q-btn" id="sq5" onclick="goAskQ('Summarize the full merit plan and flag any risks I should address before submitting it.')">
+            <i class="ti ti-file-check"></i>Summarize the plan and flag risks
+          </button>
+        </div>
+      </div>
+
+      <!-- Chat -->
+      <div class="chat-main">
+        <div class="chat-topbar">
+          <div class="chat-ai-icon"><i class="ti ti-sparkles"></i></div>
+          <div>
+            <div class="chat-title">Concourse AI</div>
+            <div class="chat-sub">Finance analyst · HRIS data via Merge</div>
+          </div>
+          <span class="live-badge"><i class="ti ti-check" style="font-size:10px"></i> Live data</span>
+        </div>
+
+        <div class="chat-body" id="chatBody">
+          <div class="chat-empty-state" id="emptyState">
+            <div class="empty-orb"><i class="ti ti-sparkles"></i></div>
+            <h3>Ask me anything</h3>
+            <p>Click a question on the left to get started. I have full context on your HRIS data, merit plan, and budget.</p>
+          </div>
+        </div>
+
+        <div class="chat-status">
+          <i class="ti ti-lock"></i>
+          Concourse AI · Powered by Merge HRIS data · SOC 2 Type II · Data never used for training
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+  const BUDGET = 1260000;
+
+  /* ── PROVIDERS ── */
+  const providers = [
+    { name:"Workday",       desc:"Enterprise HCM + payroll",   color:"#CC3300", connected:true,  emp:198 },
+    { name:"BambooHR",      desc:"SMB HR platform",            color:"#73AC26", connected:true,  emp:74  },
+    { name:"Rippling",      desc:"HR, IT & finance ops",       color:"#F5A623", connected:true,  emp:40  },
+    { name:"ADP Workforce", desc:"Payroll & HR services",      color:"#D50000", connected:false },
+    { name:"UKG Pro",       desc:"Workforce management",       color:"#1565C0", connected:false },
+    { name:"Gusto",         desc:"SMB payroll + benefits",     color:"#F45D48", connected:false },
+    { name:"Namely",        desc:"Mid-market HR platform",     color:"#2E7D32", connected:false },
+    { name:"Paychex",       desc:"Payroll & HR outsourcing",   color:"#004C97", connected:false },
+  ];
+
+  function renderHris() {
+    document.getElementById("hrisGrid").innerHTML = providers.map((p,i) => {
+      const initials = p.name.slice(0,2).toUpperCase();
+      const action = p.connected
+        ? `<span class="synced-badge"><i class="ti ti-check" style="font-size:11px"></i> ${p.emp} emp</span>`
+        : `<button class="btn-connect" onclick="connectProvider(${i})">Connect</button>`;
+      return `<div class="hris-card ${p.connected?'connected':''}" id="hc-${i}">
+        <div class="hris-icon" style="background:${p.color}">${initials}</div>
+        <div class="hris-info"><div class="hname">${p.name}</div><div class="hdesc">${p.desc}</div></div>
+        <div>${action}</div>
+      </div>`;
+    }).join("");
+  }
+
+  function connectProvider(i) {
+    providers[i].connected = true;
+    providers[i].emp = Math.floor(Math.random()*60)+20;
+    renderHris();
+  }
+
+  /* ── EMPLOYEES ── */
+  const employees = [
+    {name:"Priya Nair",     dept:"Engineering", band:"L6", perf:"E", salary:210000},
+    {name:"Jordan Walsh",   dept:"Engineering", band:"L5", perf:"E", salary:165000},
+    {name:"Marcus Chen",    dept:"Engineering", band:"L5", perf:"M", salary:158000},
+    {name:"Aisha Okonkwo",  dept:"Product",     band:"L6", perf:"E", salary:195000},
+    {name:"Tom Riesling",   dept:"Sales",       band:"L4", perf:"M", salary:118000},
+    {name:"Lena Müller",    dept:"Finance",     band:"L5", perf:"E", salary:148000},
+    {name:"Devon Park",     dept:"Engineering", band:"L7", perf:"M", salary:245000},
+    {name:"Camila Reyes",   dept:"Sales",       band:"L5", perf:"B", salary:142000},
+    {name:"Sam Oduya",      dept:"Product",     band:"L4", perf:"M", salary:124000},
+    {name:"Rachel Stein",   dept:"Finance",     band:"L6", perf:"M", salary:175000},
+    {name:"Kwame Asante",   dept:"Engineering", band:"L5", perf:"E", salary:162000},
+    {name:"Ingrid Larsson", dept:"Product",     band:"L5", perf:"M", salary:155000},
+  ];
+  let raises = employees.map(e => e.perf==="E"?5:e.perf==="M"?3:0);
+  const perfLabel = {E:"Exceeds",M:"Meets",B:"Below"};
+  const fmt = n => "$"+Math.round(n).toLocaleString();
+  const fmtPct = n => parseFloat(n).toFixed(1)+"%";
+
+  function getFiltered() {
+    const dept = document.getElementById("deptFilter").value;
+    const perf = document.getElementById("perfFilter").value;
+    return employees.map((e,i)=>({...e,idx:i})).filter(e=>
+      (dept==="all"||e.dept===dept) && (perf==="all"||e.perf===perf)
+    );
+  }
+
+  function renderTable() {
+    document.getElementById("tableBody").innerHTML = getFiltered().map(e => {
+      const r = raises[e.idx]||0, inc = e.salary*r/100;
+      return `<tr>
+        <td><div class="emp-name">${e.name}</div><div class="emp-dept">${e.dept}</div></td>
+        <td><span class="band band-${e.band}">${e.band}</span></td>
+        <td><span class="perf perf-${e.perf}">${perfLabel[e.perf]}</span></td>
+        <td class="r">${fmt(e.salary)}</td>
+        <td class="r"><input class="raise-input" type="number" min="0" max="25" step="0.5" value="${r}" data-idx="${e.idx}" oninput="updateRaise(this)"></td>
+        <td class="r impact">${inc>0?"+"+fmt(inc):"—"}</td>
+        <td class="r">${fmt(e.salary+inc)}</td>
+      </tr>`;
+    }).join("");
+    updateTotals();
+  }
+
+  function updateRaise(input) {
+    raises[parseInt(input.getAttribute("data-idx"))] = parseFloat(input.value)||0;
+    renderTable();
+  }
+
+  function applyBulk() {
+    const val = parseFloat(document.getElementById("bulkRaise").value);
+    if(isNaN(val)) return;
+    getFiltered().forEach(e=>{raises[e.idx]=val;});
+    renderTable();
+  }
+
+  function updateTotals() {
+    const totalInc = employees.reduce((s,e,i)=>s+e.salary*(raises[i]||0)/100,0);
+    const remaining = BUDGET - totalInc;
+    const avgPct = raises.reduce((s,r)=>s+r,0)/employees.length;
+    const withRaise = raises.filter(r=>r>0).length;
+    document.getElementById("totalInc").textContent = fmt(totalInc);
+    document.getElementById("footerRem").textContent = fmt(remaining);
+    document.getElementById("footerRem").className = "bv "+(remaining<0?"red":"green");
+    document.getElementById("avgRaise").textContent = fmtPct(avgPct);
+    document.getElementById("empCount").textContent = withRaise+" / "+employees.length;
+    document.getElementById("kpiUsed").textContent = fmt(totalInc);
+    document.getElementById("kpiUsed").className = "kval"+(totalInc>BUDGET?" red":"");
+    const remEl = document.getElementById("kpiRemaining");
+    remEl.textContent = fmt(remaining);
+    remEl.className = "kval "+(remaining<0?"red":"green");
+  }
+
+  /* ── TABS ── */
+  function switchTab(tab) {
+    ['int','merit','ai'].forEach(t=>{
+      document.getElementById('page-'+t).classList.toggle('active', t===tab);
+      document.getElementById('tab-'+t).classList.toggle('active', t===tab);
+    });
+    if(tab==='merit') renderTable();
+  }
+
+  document.getElementById("deptFilter").addEventListener("change", renderTable);
+  document.getElementById("perfFilter").addEventListener("change", renderTable);
+
+  /* ── AI CHAT ── */
+  const SYSTEM = `You are Concourse AI, a sharp and concise finance analyst embedded in the Concourse platform — an AI-powered finance tool for CFOs and finance teams.
+
+You have access to live HRIS data synced via Merge (unified HR data API) from: Workday (198 employees), BambooHR (74 employees), Rippling (40 employees). Total: 312 employees, $42.1M payroll, $1,260,000 merit budget (3%) for FY2026.
+
+Sample of 12 employees in active merit planning:
+- Priya Nair — Engineering, L6, Exceeds, $210,000
+- Jordan Walsh — Engineering, L5, Exceeds, $165,000
+- Marcus Chen — Engineering, L5, Meets, $158,000
+- Aisha Okonkwo — Product, L6, Exceeds, $195,000
+- Tom Riesling — Sales, L4, Meets, $118,000
+- Lena Müller — Finance, L5, Exceeds, $148,000
+- Devon Park — Engineering, L7, Meets, $245,000
+- Camila Reyes — Sales, L5, Below Expectations, $142,000
+- Sam Oduya — Product, L4, Meets, $124,000
+- Rachel Stein — Finance, L6, Meets, $175,000
+- Kwame Asante — Engineering, L5, Exceeds, $162,000
+- Ingrid Larsson — Product, L5, Meets, $155,000
+
+Current raises entered: Exceeds → 5%, Meets → 3%, Below → 0%.
+Radford market benchmark (from Merge): L5 Engineering median = $172K. Jordan Walsh ($165K), Kwame Asante ($162K), Marcus Chen ($158K) are all below benchmark.
+
+Answer like a senior finance analyst: specific, data-driven, direct. Reference actual names and numbers. Keep it to 3–6 sentences or a tight list. Mention Merge as the data source when relevant.`;
+
+  let history = [];
+  let busy = false;
+
+  function goAskQ(q) {
+    switchTab('ai');
+    setTimeout(()=>askQ(q), 50);
+  }
+
+  async function askQ(q) {
+    if(busy) return;
+    busy = true;
+
+    // Hide empty state
+    const es = document.getElementById('emptyState');
+    if(es) es.style.display = 'none';
+
+    // Disable the matching sample button
+    document.querySelectorAll('.sample-q-btn').forEach(btn=>{
+      if(btn.textContent.trim().slice(0,30) === q.slice(0,30).trim()) btn.disabled = true;
+    });
+
+    // User bubble
+    addBubble('user', q);
+    history.push({role:'user', content:q});
+
+    // Typing indicator
+    const typingId = addTyping();
+
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({
+          model:'claude-sonnet-4-20250514',
+          max_tokens:1000,
+          system: SYSTEM,
+          messages: history
+        })
+      });
+      const data = await res.json();
+      removeEl(typingId);
+      const reply = data.content?.find(b=>b.type==='text')?.text || "I couldn't generate a response. Please try again.";
+      addBubble('ai', reply);
+      history.push({role:'assistant', content:reply});
+    } catch(e) {
+      removeEl(typingId);
+      addBubble('ai', "I wasn't able to connect right now. Please check your connection and try again.");
+    }
+    busy = false;
+  }
+
+  function addBubble(role, text) {
+    const body = document.getElementById('chatBody');
+    const initials = role==='ai' ? '✦' : 'CF';
+
+    // Simple markdown: **bold**, newlines, bullet lists
+    let html = text
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
+      .split('\n\n').map(para=>{
+        const lines = para.split('\n');
+        const isList = lines.every(l=>l.match(/^[-•*]\s/)||l.trim()==='');
+        if(isList) {
+          const items = lines.filter(l=>l.trim()).map(l=>`<li>${l.replace(/^[-•*]\s/,'')}</li>`).join('');
+          return `<ul>${items}</ul>`;
+        }
+        return `<p>${lines.join('<br>')}</p>`;
+      }).join('');
+
+    const dataPill = role==='ai'
+      ? `<div style="margin-top:10px"><span class="data-pill"><i class="ti ti-plug" style="font-size:10px"></i> HRIS via Merge</span></div>`
+      : '';
+
+    const div = document.createElement('div');
+    div.className = `msg ${role}`;
+    div.innerHTML = `
+      <div class="msg-av ${role}">${initials}</div>
+      <div class="bubble">${html}${dataPill}</div>
+    `;
+    body.appendChild(div);
+    body.scrollTop = body.scrollHeight;
+  }
+
+  function addTyping() {
+    const body = document.getElementById('chatBody');
+    const id = 'ty-'+Date.now();
+    const div = document.createElement('div');
+    div.className = 'msg ai'; div.id = id;
+    div.innerHTML = `<div class="msg-av ai">✦</div><div class="bubble" style="padding:8px 15px"><div class="typing-bubble"><span></span><span></span><span></span></div></div>`;
+    body.appendChild(div);
+    body.scrollTop = body.scrollHeight;
+    return id;
+  }
+
+  function removeEl(id) {
+    const el = document.getElementById(id);
+    if(el) el.remove();
+  }
+
+  /* ── INIT ── */
+  renderHris();
+</script>
+
+<script defer src="/_vercel/insights/script.js"></script>
+</body>
+</html>
